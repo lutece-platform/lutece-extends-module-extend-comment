@@ -51,7 +51,8 @@ import fr.paris.lutece.plugins.extend.service.extender.facade.IExtendableResourc
 import fr.paris.lutece.plugins.workflowcore.business.action.Action;
 import fr.paris.lutece.portal.service.editor.IEditorBbcodeService;
 import fr.paris.lutece.portal.service.security.RsaService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * 
@@ -60,6 +61,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  */
 public class Comment implements IExtendableResourceResult
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final int COMMENT_STATE_PUBLISHED = 1;
     public static final int COMMENT_STATE_UN_PUBLISHED = 0;
     private static final Pattern PATTERN_LINE_BREAK = Pattern.compile( "<br */?>\\r?\\n?|\\r\\n|\\r|\\n", Pattern.CASE_INSENSITIVE );
@@ -258,7 +260,7 @@ public class Comment implements IExtendableResourceResult
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "The BBCode of the comment {} cannot be converted, it is displayed as it is", _nIdComment, e );
         }
         return _strComment;
     }
@@ -569,7 +571,7 @@ public class Comment implements IExtendableResourceResult
             }
             catch ( GeneralSecurityException e )
             {
-                AppLogService.error( "Error when encrypt lutece user name for comment {}", this._nIdComment, e );
+                LOGGER.error( "Error when encrypt lutece user name for comment {}", this._nIdComment, e );
             }
         }
         return StringUtils.EMPTY;

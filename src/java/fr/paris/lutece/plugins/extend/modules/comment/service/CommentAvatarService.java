@@ -38,7 +38,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.plugins.extend.modules.comment.business.Comment;
 import fr.paris.lutece.plugins.extend.modules.comment.util.constants.CommentConstants;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -51,6 +52,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class CommentAvatarService implements ICommentAvatarService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String CLASS_AVATAR_SERVICE = "fr.paris.lutece.plugins.avatar.service.AvatarService";
 
     @Inject
@@ -72,7 +74,7 @@ public class CommentAvatarService implements ICommentAvatarService
         _avatarProvider = _bAvatarEnabled ? newPluginAvatarProvider( ) : null;
         if ( _avatarProvider == null )
         {
-            AppLogService.info( "module-extend-comment : no avatar provider, comments are displayed without avatar" );
+            LOGGER.info( "module-extend-comment : no avatar provider, comments are displayed without avatar" );
         }
     }
 
@@ -110,7 +112,7 @@ public class CommentAvatarService implements ICommentAvatarService
             // The plugin-avatar is not deployed: a valid setup, the dependency is optional
             return null;
         }
-        AppLogService.info( "module-extend-comment : avatars provided by the plugin-avatar" );
+        LOGGER.info( "module-extend-comment : avatars provided by the plugin-avatar" );
         return new PluginAvatarCommentAvatarService( _bUseLuteceUserNameAsAvatarKey );
     }
 }

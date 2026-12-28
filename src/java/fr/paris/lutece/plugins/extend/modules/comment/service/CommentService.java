@@ -65,7 +65,8 @@ import fr.paris.lutece.plugins.workflowcore.exception.ResourceWorkflowLockedExce
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
 import fr.paris.lutece.util.ReferenceList;
 
@@ -80,6 +81,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 @Named( "extend-comment.commentService" )
 public class CommentService implements ICommentService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Inject
     private ICommentDAO _commentDAO;
 
@@ -573,7 +575,7 @@ public class CommentService implements ICommentService
                 }
 
                 // The automatic action daemon is already processing this comment: the creation of the comment must not fail
-                AppLogService.info( "Automatic action skipped for the comment {}: {}", comment.getIdComment( ), e.getCause( ).getMessage( ) );
+                LOGGER.info( "Automatic action skipped for the comment {}: {}", comment.getIdComment( ), e.getCause( ).getMessage( ) );
             }
         }
     }

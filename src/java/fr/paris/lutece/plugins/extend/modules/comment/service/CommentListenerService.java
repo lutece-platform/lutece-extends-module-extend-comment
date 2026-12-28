@@ -39,7 +39,8 @@ import fr.paris.lutece.portal.business.event.ResourceEvent;
 import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type.TypeQualifier;
 import fr.paris.lutece.portal.service.security.LuteceUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,6 +55,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class CommentListenerService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Constant that represents every extendable resource type
      */
@@ -264,7 +266,7 @@ public class CommentListenerService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "A listener failed on the deletion of comments", e );
         }
     }
 
@@ -307,7 +309,7 @@ public class CommentListenerService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "A listener failed on the check of a comment", e );
         }
         return sbError.toString( );
     }
@@ -350,7 +352,7 @@ public class CommentListenerService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "A listener failed on the check of a comment", e );
         }
         return sbError.toString( );
     }
@@ -397,7 +399,7 @@ public class CommentListenerService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( "A listener failed on the right to comment, the comment is allowed", e );
         }
         return true;
     }
