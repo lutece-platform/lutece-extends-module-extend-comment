@@ -47,6 +47,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.extend.business.extender.ResourceExtenderDTO;
 import fr.paris.lutece.plugins.extend.business.extender.ResourceExtenderDTOFilter;
 import fr.paris.lutece.plugins.extend.modules.comment.business.Comment;
@@ -68,7 +71,7 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
@@ -89,6 +92,10 @@ import fr.paris.lutece.util.url.UrlItem;
 public class CommentJspBean extends MVCAdminJspBean
 {
     private static final long serialVersionUID = -1787559203779077088L;
+
+    private static final Logger LOGGER = LogManager.getLogger( );
+    // The message of an exception may quote the text of the comment: only its type is written
+    private static final RepeatedErrorLog COMMENT_ERRORS = new RepeatedErrorLog( LOGGER );
 
     private static final String VIEW_CREATE_COMMENT = "createComment";
     private static final String VIEW_CONFIRM_REMOVE_COMMENT = "confirmRemoveComment";
@@ -215,7 +222,7 @@ public class CommentJspBean extends MVCAdminJspBean
         }
         catch( Exception ex )
         {
-            AppLogService.error( "{} when creating a comment", ex.getMessage( ), ex );
+            COMMENT_ERRORS.errorWithoutException( "create", "A comment was not created: " + RepeatedErrorLog.describe( ex ), ex );
             if ( comment.getIdComment( ) > 0 )
             {
                 _commentService.remove( comment.getIdComment( ) );
@@ -334,7 +341,7 @@ public class CommentJspBean extends MVCAdminJspBean
         }
         catch( Exception ex )
         {
-            AppLogService.error( "{} when updating a comment", ex.getMessage( ), ex );
+            COMMENT_ERRORS.errorWithoutException( "update", "The comment " + comment.getIdComment( ) + " was not updated: " + RepeatedErrorLog.describe( ex ), ex );
 
             return redirect( request, AdminMessageService.getMessageUrl( request, CommentConstants.MESSAGE_ERROR_GENERIC_MESSAGE, AdminMessage.TYPE_ERROR ) );
         }
@@ -384,7 +391,7 @@ public class CommentJspBean extends MVCAdminJspBean
         }
         catch( Exception ex )
         {
-            AppLogService.error( "{} when removing a comment", ex.getMessage( ), ex );
+            COMMENT_ERRORS.errorWithoutException( "remove", "The comment " + comment.getIdComment( ) + " was not removed: " + RepeatedErrorLog.describe( ex ), ex );
 
             return redirect( request, AdminMessageService.getMessageUrl( request, CommentConstants.MESSAGE_ERROR_GENERIC_MESSAGE, AdminMessage.TYPE_ERROR ) );
         }
@@ -465,7 +472,7 @@ public class CommentJspBean extends MVCAdminJspBean
                 return redirect( request, AdminMessageService.getMessageUrl( request, CommentConstants.MESSAGE_ERROR_ACTION_LOCKED, AdminMessage.TYPE_STOP ) );
             }
 
-            AppLogService.error( "Error processing action for record {}", comment.getIdComment( ), e );
+            COMMENT_ERRORS.errorWithoutException( "workflow", "The workflow action on the comment " + comment.getIdComment( ) + " failed: " + RepeatedErrorLog.describe( e ), e );
         }
 
         return redirect( request, getPostBackUrl( request, comment ) );
@@ -507,7 +514,7 @@ public class CommentJspBean extends MVCAdminJspBean
                 return redirect( request, AdminMessageService.getMessageUrl( request, CommentConstants.MESSAGE_ERROR_ACTION_LOCKED, AdminMessage.TYPE_STOP ) );
             }
 
-            AppLogService.error( "Error processing action for record {}", comment.getIdComment( ), e );
+            COMMENT_ERRORS.errorWithoutException( "workflow", "The workflow action on the comment " + comment.getIdComment( ) + " failed: " + RepeatedErrorLog.describe( e ), e );
         }
 
         return redirect( request, getPostBackUrl( request, comment ) );

@@ -52,6 +52,8 @@ import jakarta.validation.ConstraintViolation;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import fr.paris.lutece.plugins.extend.modules.comment.business.AddCommentPosition;
 import fr.paris.lutece.plugins.extend.modules.comment.business.Comment;
@@ -84,8 +86,8 @@ import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.util.mvc.utils.MVCUtils;
 import fr.paris.lutece.portal.web.LocalVariables;
 import fr.paris.lutece.portal.web.constants.Messages;
@@ -117,6 +119,8 @@ import jakarta.enterprise.inject.Instance;
 @Named( "extend-comment.xpage.extend-comment" )
 public class CommentApp implements XPageApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog COMMENT_ERRORS = new RepeatedErrorLog( LOGGER );
     //
     private static final String MESSAGE_STOP_GENERIC_MESSAGE = "module.extend.comment.message.stop.genericMessage";
     private static final String MESSAGE_ERROR_BAD_JCAPTCHA = "module.extend.comment.message.error.badJcaptcha";
@@ -600,7 +604,8 @@ public class CommentApp implements XPageApplication
             catch( Exception ex )
             {
                 // Something wrong happened... a database check might be needed
-                AppLogService.error( "{} when creating a comment", ex.getMessage( ), ex );
+                // The message of the exception may quote what the visitor typed
+                COMMENT_ERRORS.errorWithoutException( "create", "A comment was not created: " + RepeatedErrorLog.describe( ex ), ex );
                 // Revert
                 _commentService.remove( comment.getIdComment( ) );
 
@@ -696,13 +701,14 @@ public class CommentApp implements XPageApplication
             }
             else
             {
-                AppLogService.error( "module-extend-comment : open redirect blocked to {}", SecurityUtil.logForgingProtect( strUrl ) );
+                // The core writes the warning of a refused url: this line only tells which screen it comes from
+                LOGGER.debug( "The url to go back to after a comment is refused, the visitor is sent to the root of the site" );
                 response.sendRedirect( AppPathService.getBaseUrl( request ) );
             }
         }
         catch( IOException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.debug( "The redirect after a comment was not sent to the visitor", e );
         }
     }
 
