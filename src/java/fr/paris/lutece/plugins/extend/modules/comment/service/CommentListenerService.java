@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.extend.modules.comment.service;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.plugins.extend.modules.comment.business.Comment;
 import fr.paris.lutece.plugins.extend.modules.comment.business.ICommentDAO;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
@@ -56,6 +58,7 @@ import jakarta.enterprise.inject.spi.CDI;
 public class CommentListenerService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LISTENER_ERRORS = new RepeatedErrorLog( LOGGER );
     /**
      * Constant that represents every extendable resource type
      */
@@ -245,28 +248,16 @@ public class CommentListenerService
      */
     public static void deleteComment( String strExtendableResourceType, String strIdExtendableResource, List<Integer> listIdRemovedComment )
     {
-        try
+        for ( ICommentListener listener : getListeners( strExtendableResourceType ) )
         {
-            List<ICommentListener> listListeners = _mapListeners.get( strExtendableResourceType );
-            if ( listListeners != null )
+            try
             {
-                for ( ICommentListener listener : listListeners )
-                {
-                    listener.deleteComment( strIdExtendableResource, listIdRemovedComment );
-                }
+                listener.deleteComment( strIdExtendableResource, listIdRemovedComment );
             }
-            listListeners = _mapListeners.get( CONSTANT_EVERY_EXTENDABLE_RESOURCE_TYPE );
-            if ( listListeners != null )
+            catch( Exception e )
             {
-                for ( ICommentListener listener : listListeners )
-                {
-                    listener.deleteComment( strIdExtendableResource, listIdRemovedComment );
-                }
+                logFailure( listener, "the deletion of comments", strExtendableResourceType, strIdExtendableResource, e );
             }
-        }
-        catch( Exception e )
-        {
-            LOGGER.error( "A listener failed on the deletion of comments", e );
         }
     }
 
@@ -278,38 +269,21 @@ public class CommentListenerService
      */
     public static String checkComment( String comment, String strExtendableResourceType, String uidUser )
     {
-
         StringBuilder sbError = new StringBuilder( );
-        try
+        for ( ICommentListener listener : getListeners( strExtendableResourceType ) )
         {
-            List<ICommentListener> listListeners = _mapListeners.get( strExtendableResourceType );
-            if ( listListeners != null )
+            try
             {
-                for ( ICommentListener listener : listListeners )
+                String strError = listener.checkComment( comment, uidUser );
+                if ( strError != null )
                 {
-                    String strError = listener.checkComment( comment, uidUser );
-                    if ( strError != null && !strError.isEmpty( ) )
-                    {
-                        sbError.append( strError );
-                    }
+                    sbError.append( strError );
                 }
             }
-            listListeners = _mapListeners.get( CONSTANT_EVERY_EXTENDABLE_RESOURCE_TYPE );
-            if ( listListeners != null )
+            catch( Exception e )
             {
-                for ( ICommentListener listener : listListeners )
-                {
-                    String strError = listener.checkComment( comment, uidUser );
-                    if ( strError != null && !strError.isEmpty( ) )
-                    {
-                        sbError.append( strError );
-                    }
-                }
+                logFailure( listener, "the check of a comment, which is not refused by it", strExtendableResourceType, null, e );
             }
-        }
-        catch( Exception e )
-        {
-            LOGGER.error( "A listener failed on the check of a comment", e );
         }
         return sbError.toString( );
     }
@@ -323,38 +297,52 @@ public class CommentListenerService
     public static String checkComment( String comment, String strExtendableResourceType, String strResourceId, String uidUser )
     {
         StringBuilder sbError = new StringBuilder( );
-        try
+        for ( ICommentListener listener : getListeners( strExtendableResourceType ) )
         {
-            List<ICommentListener> listListeners = _mapListeners.get( strExtendableResourceType );
-            if ( listListeners != null )
+            try
             {
-                for ( ICommentListener listener : listListeners )
+                String strError = listener.checkComment( comment, uidUser, strExtendableResourceType, strResourceId );
+                if ( strError != null )
                 {
-                    String strError = listener.checkComment( comment, uidUser, strExtendableResourceType, strResourceId );
-                    if ( strError != null && !strError.isEmpty( ) )
-                    {
-                        sbError.append( strError );
-                    }
+                    sbError.append( strError );
                 }
             }
-            listListeners = _mapListeners.get( CONSTANT_EVERY_EXTENDABLE_RESOURCE_TYPE );
-            if ( listListeners != null )
+            catch( Exception e )
             {
-                for ( ICommentListener listener : listListeners )
-                {
-                    String strError = listener.checkComment( comment, uidUser, strExtendableResourceType, strResourceId );
-                    if ( strError != null && !strError.isEmpty( ) )
-                    {
-                        sbError.append( strError );
-                    }
-                }
+                logFailure( listener, "the check of a comment, which is not refused by it", strExtendableResourceType, strResourceId, e );
             }
-        }
-        catch( Exception e )
-        {
-            LOGGER.error( "A listener failed on the check of a comment", e );
         }
         return sbError.toString( );
+    }
+
+    /**
+     * @param strExtendableResourceType
+     *            the type of the resource
+     * @return the listeners of this type, then the ones of every type
+     */
+    private static List<ICommentListener> getListeners( String strExtendableResourceType )
+    {
+        List<ICommentListener> listListeners = new ArrayList<>( );
+        for ( String strType : new String [ ] {
+                strExtendableResourceType, CONSTANT_EVERY_EXTENDABLE_RESOURCE_TYPE
+        } )
+        {
+            List<ICommentListener> listOfType = _mapListeners.get( strType );
+            if ( listOfType != null )
+            {
+                listListeners.addAll( listOfType );
+            }
+        }
+        return listListeners;
+    }
+
+    /**
+     * Logs a listener that fails, without the message of the error, which may quote the comment. The other listeners are still called.
+     */
+    private static void logFailure( ICommentListener listener, String strOperation, String strResourceType, String strIdResource, Exception e )
+    {
+        LISTENER_ERRORS.errorWithoutMessages( listener.getClass( ).getName( ) + "." + strOperation, "The comment listener " + listener.getClass( ).getName( ) + " failed on " + strOperation
+                + " (resource type " + strResourceType + ( strIdResource == null ? "" : ", resource " + LoggedName.of( strIdResource ) ) + ")", e );
     }
 
     /**
@@ -370,36 +358,19 @@ public class CommentListenerService
      */
     public static boolean canComment( LuteceUser user, String strIdExtendableResource, String strExtendableResourceType )
     {
-        try
+        for ( ICommentListener listener : getListeners( strExtendableResourceType ) )
         {
-            List<ICommentListener> listListeners = _mapListeners.get( strExtendableResourceType );
-            if ( listListeners != null )
+            try
             {
-                for ( ICommentListener listener : listListeners )
+                if ( !listener.canComment( user, strIdExtendableResource, strExtendableResourceType ) )
                 {
-                    if ( !listener.canComment( user, strIdExtendableResource, strExtendableResourceType ) )
-                    {
-                        return false;
-                    }
-
+                    return false;
                 }
             }
-            listListeners = _mapListeners.get( CONSTANT_EVERY_EXTENDABLE_RESOURCE_TYPE );
-            if ( listListeners != null )
+            catch( Exception e )
             {
-                for ( ICommentListener listener : listListeners )
-                {
-                    if ( !listener.canComment( user, strIdExtendableResource, strExtendableResourceType ) )
-                    {
-                        return false;
-                    }
-
-                }
+                logFailure( listener, "the right to comment, which is not refused by it", strExtendableResourceType, strIdExtendableResource, e );
             }
-        }
-        catch( Exception e )
-        {
-            LOGGER.error( "A listener failed on the right to comment, the comment is allowed", e );
         }
         return true;
     }
