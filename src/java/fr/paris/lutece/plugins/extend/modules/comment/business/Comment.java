@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.extend.modules.comment.business;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.security.GeneralSecurityException;
 import java.sql.Timestamp;
 import java.util.Arrays;
@@ -62,6 +63,7 @@ import org.apache.logging.log4j.Logger;
 public class Comment implements IExtendableResourceResult
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog DISPLAY_ERRORS = new RepeatedErrorLog( LOGGER );
     public static final int COMMENT_STATE_PUBLISHED = 1;
     public static final int COMMENT_STATE_UN_PUBLISHED = 0;
     private static final Pattern PATTERN_LINE_BREAK = Pattern.compile( "<br */?>\\r?\\n?|\\r\\n|\\r|\\n", Pattern.CASE_INSENSITIVE );
@@ -260,7 +262,7 @@ public class Comment implements IExtendableResourceResult
         }
         catch( Exception e )
         {
-            LOGGER.error( "The BBCode of the comment {} cannot be converted, it is displayed as it is", _nIdComment, e );
+            DISPLAY_ERRORS.errorWithoutMessages( "bbcode", "The BBCode of the comment " + _nIdComment + " cannot be converted, it is displayed as it is", e );
         }
         return _strComment;
     }
@@ -571,7 +573,7 @@ public class Comment implements IExtendableResourceResult
             }
             catch ( GeneralSecurityException e )
             {
-                LOGGER.error( "Error when encrypt lutece user name for comment {}", this._nIdComment, e );
+                DISPLAY_ERRORS.errorWithoutMessages( "rsa", "The user name of the comment " + _nIdComment + " cannot be encrypted, it is not given to the page", e );
             }
         }
         return StringUtils.EMPTY;
