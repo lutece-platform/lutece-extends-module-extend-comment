@@ -10,8 +10,10 @@
 	<br />
 	<br />
 	<em><#list comment.commentLines as line>${line}<#sep><br /></#sep></#list></em>
+	<#if resourceExtenderUrl?has_content>
 	<p>
 		#i18n{module.extend.comment.comment_notify_message.labelUrl} <a href="${resourceExtenderUrl!}">#i18n{module.extend.comment.comment_notify_message.labelHere}</a>.
 	</p>
+	</#if>
 </body>
 </html>

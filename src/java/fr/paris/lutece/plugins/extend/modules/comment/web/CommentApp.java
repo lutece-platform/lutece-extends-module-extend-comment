@@ -863,6 +863,7 @@ public class CommentApp implements XPageApplication
     {
         int nMailingListId = config.getIdMailingList( );
         Collection<Recipient> listRecipients = AdminMailingListService.getRecipients( nMailingListId );
+        String strResourceUrl = listRecipients.isEmpty( ) ? StringUtils.EMPTY : getNotifiedResourceUrl( request, comment );
 
         for ( Recipient recipient : listRecipients )
         {
@@ -878,15 +879,10 @@ public class CommentApp implements XPageApplication
             };
             String strSubject = I18nService.getLocalizedString( CommentConstants.MESSAGE_NOTIFY_SUBJECT, params, request.getLocale( ) );
 
-            UrlItem url = new UrlItem( AppPathService.getBaseUrl( request ) + AppPathService.getPortalUrl( ) );
-            url.addParameter( XPageAppService.PARAM_XPAGE_APP, CommentPlugin.PLUGIN_NAME );
-            url.addParameter( CommentConstants.PARAMETER_ID_EXTENDABLE_RESOURCE, comment.getIdExtendableResource( ) );
-            url.addParameter( CommentConstants.PARAMETER_EXTENDABLE_RESOURCE_TYPE, comment.getExtendableResourceType( ) );
-
             model.put( CommentConstants.MARK_ID_EXTENDABLE_RESOURCE, comment.getIdExtendableResource( ) );
             model.put( CommentConstants.MARK_EXTENDABLE_RESOURCE_TYPE, comment.getExtendableResourceType( ) );
             model.put( CommentConstants.MARK_RESOURCE_EXTENDER_NAME, strResourceName );
-            model.put( CommentConstants.MARK_RESOURCE_EXTENDER_URL, url.getUrl( ) );
+            model.put( CommentConstants.MARK_RESOURCE_EXTENDER_URL, strResourceUrl );
             model.put( CommentConstants.MARK_COMMENT, comment );
 
             HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_COMMENT_NOTIFY_MESSAGE, request.getLocale( ), model );
@@ -894,6 +890,35 @@ public class CommentApp implements XPageApplication
 
             MailService.sendMailHtml( recipient.getEmail( ), strSenderName, strSenderEmail, strSubject, strBody );
         }
+    }
+
+    /**
+     * Gives the url of the comments of the resource, for the notification. It uses the url of the site given by the configuration.
+     *
+     * @param request
+     *            the request
+     * @param comment
+     *            the comment
+     * @return the url, empty when the url of the site is not known: the notification is then sent without link
+     */
+    private static String getNotifiedResourceUrl( HttpServletRequest request, Comment comment )
+    {
+        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+
+        if ( StringUtils.isBlank( strBaseUrl ) )
+        {
+            COMMENT_ERRORS.errorWithoutException( "notificationWithoutLink",
+                    "The notification of a comment is sent without link: the url of the site is not known. Set lutece.prod.url." );
+
+            return StringUtils.EMPTY;
+        }
+
+        UrlItem url = new UrlItem( strBaseUrl + AppPathService.getPortalUrl( ) );
+        url.addParameter( XPageAppService.PARAM_XPAGE_APP, CommentPlugin.PLUGIN_NAME );
+        url.addParameter( CommentConstants.PARAMETER_ID_EXTENDABLE_RESOURCE, comment.getIdExtendableResource( ) );
+        url.addParameter( CommentConstants.PARAMETER_EXTENDABLE_RESOURCE_TYPE, comment.getExtendableResourceType( ) );
+
+        return url.getUrl( );
     }
 
     /**
